@@ -25,9 +25,10 @@
 #   selected tier is installed from its package-manager package; a tool with no
 #   package, or whose package fails, is downloaded from its GitHub release with
 #   eget (release, file and assets columns; Linux only). A pipx:SPEC build with
-#   no package or release is installed with `pipx install SPEC`. A static:
-#   build is for the portable bundles only: with no package it is skipped, as
-#   is a row with no package, release or build (x11docker).
+#   no package or release is installed with `pipx install SPEC`, and a
+#   script:OWNER/REPO:PATH build (x11docker) by downloading that script at the
+#   repo's latest release tag with curl. A static: build is for the portable
+#   bundles only: with no package it is skipped.
 #
 #   eget authenticates with EGET_GITHUB_TOKEN from the environment, then
 #   ~/.config/secrets/env, then `gh auth token`.
@@ -177,6 +178,51 @@ install_release() {
         echo "Error: no usable $arch release asset for $name." >&2
         return 1
     fi
+}
+
+# install_script NAME: download the script in NAME's script:OWNER/REPO:PATH
+# build, at the repo's latest release tag, to ~/.local/bin/NAME.
+install_script() {
+    local name=$1 spec repo file url tag out tmp
+    spec="$(app "$name" build)"
+    spec=${spec#script:}
+    repo=${spec%%:*} file=${spec#*:}
+    if command -v "$name" >/dev/null 2>&1; then
+        echo "$name is already installed, skipping the download."
+        return 0
+    fi
+    if [[ $(uname -s) != Linux ]]; then
+        echo "$name: Linux only; skipping."
+        return 0
+    fi
+    out="$HOME/.local/bin/$name"
+    if [[ -n ${DRY_RUN:-} ]]; then
+        echo "+ curl https://raw.githubusercontent.com/$repo/<latest release>/$file -o $out"
+        return 0
+    fi
+    if ! command -v curl >/dev/null 2>&1; then
+        echo "Error: $name needs curl to download it." >&2
+        return 1
+    fi
+    # releases/latest redirects to releases/tag/TAG.
+    url="$(curl -fsSL --max-time 30 -o /dev/null -w '%{url_effective}' \
+        "https://github.com/$repo/releases/latest")" || url=""
+    tag=${url##*/releases/tag/}
+    if [[ -z $url || $tag == "$url" || -z $tag ]]; then
+        echo "Error: no latest release for $repo." >&2
+        return 1
+    fi
+    tmp="$(mktemp)"
+    if ! curl -fsSL --max-time 60 -o "$tmp" "https://raw.githubusercontent.com/$repo/$tag/$file" ||
+        [[ $(head -c2 "$tmp") != '#!' ]]; then
+        rm -f "$tmp"
+        echo "Error: $repo $tag has no script $file." >&2
+        return 1
+    fi
+    mkdir -p "$HOME/.local/bin"
+    chmod 755 "$tmp"
+    mv -f "$tmp" "$out"
+    echo "$name $tag installed to $out."
 }
 
 # install_pipx NAME: `pipx install` the spec in NAME's pipx: build.
@@ -368,7 +414,7 @@ main() {
     echo "Package manager: $pm"
 
     local name pkg release spec
-    local -a fields pkgs=() releases=() pipxs=() failed=() crates=() cargo_failed=()
+    local -a fields pkgs=() releases=() pipxs=() scripts=() failed=() crates=() cargo_failed=()
     local -A fallback=()
     for name in "${APPS_NAMES[@]}"; do
         [[ -n ${tiers[$(app "$name" tier)]:-} ]] || continue
@@ -390,6 +436,8 @@ main() {
             releases+=("$name")
         elif [[ $spec == pipx:* ]]; then
             pipxs+=("$name")
+        elif [[ $spec == script:* ]]; then
+            scripts+=("$name")
         elif [[ $spec == crate:* ]]; then
             # Only a cargo build makes it; --build cargo does that below.
             if [[ $build == prebuilt ]] && ! command -v "$name" >/dev/null 2>&1; then
@@ -397,7 +445,7 @@ main() {
             fi
         elif [[ $spec == static:* || $spec == - ]]; then
             # Static builds are for portable bundles only; "-" rows are
-            # packaged elsewhere only, or nowhere (x11docker).
+            # packaged elsewhere only.
             command -v "$name" >/dev/null 2>&1 || echo "$name: no $pm package; skipping."
         else
             failed+=("$name")
@@ -450,6 +498,10 @@ main() {
 
     for name in "${releases[@]}"; do
         install_release "$name" || failed+=("$name")
+    done
+
+    for name in "${scripts[@]}"; do
+        install_script "$name" || failed+=("$name")
     done
 
     for name in "${pipxs[@]}"; do

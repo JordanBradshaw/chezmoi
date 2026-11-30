@@ -35,6 +35,9 @@
 #            directives go install refuses (ctop) use the release.
 #            pipx:SPEC (install-apps only, never bundled) runs
 #            `pipx install SPEC`; the pipx row is installed with the packages.
+#            script:OWNER/REPO:PATH (install-apps only, never bundled, Linux)
+#            downloads PATH, a script, from the GitHub repo at its latest
+#            release tag into ~/.local/bin (x11docker has no distro package).
 #            A crate: build with no package or release (lsnet) is installed
 #            only with --build cargo.
 #   termux   Termux package (pkg); optional column, "-" = not packaged. On
@@ -94,10 +97,7 @@
   pipx           desktop  -         pipx            python-pipx    pipx             pipx            -                               -              -                                     -  -
   prettyping     desktop  -         prettyping      prettyping     -                prettyping      -                               -              -                                     -  -
   xpra           desktop  -         xpra            xpra           xpra             -               -                               -              -                                     -  -
-  # x11docker has no distro package (Debian, Ubuntu, Arch, Fedora); install
-  # upstream's script by hand for yuppssh-gui --docker IMAGE. Listed so
-  # install-apps reports it as skipped.
-  x11docker      desktop  -         -               -              -                -               -                               -              -                                     -  -
+  x11docker      desktop  -         -               -              -                -               -                               -              -                                     script:mviereck/x11docker:x11docker  -
   Xwayland       desktop  -         xwayland        xorg-xwayland  xorg-x11-server-Xwayland  -               -                               -              -                                     -  -
   sshuttle       desktop  -         sshuttle        sshuttle       sshuttle         sshuttle        -                               -              -                                     -  -
   systemd-manager-tui  desktop  -   -               -              -                -               matheus-git/systemd-manager-tui systemd-manager-tui*  -                              -  -

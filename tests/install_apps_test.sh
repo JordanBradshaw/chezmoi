@@ -29,15 +29,49 @@ setup() {
 
     # Real tools the script may need, without exposing real package managers.
     local tool
-    for tool in mkdir dirname head od tr mktemp rm mv; do
+    for tool in mkdir dirname head od tr mktemp rm mv chmod; do
         ln -s "$(command -v "$tool")" "$STUBS/$tool"
     done
 
     unset REMOTE_CONTAINERS CODESPACES APPS_FORCE_EXTRA APPS_FORCE_NALA DRY_RUN \
-        STUB_FAIL_PKGS STUB_FAIL_CRATES APPS_NALA STUB_UNAME_S STUB_UNAME_M STUB_ELF_MACHINE APPS_FILE APPS_BUILD RUSTFLAGS EGET_GITHUB_TOKEN XDG_CONFIG_HOME TERMUX_VERSION PREFIX
+        STUB_FAIL_PKGS STUB_FAIL_CRATES STUB_NO_RELEASE STUB_NOT_SCRIPT APPS_NALA STUB_UNAME_S STUB_UNAME_M STUB_ELF_MACHINE APPS_FILE APPS_BUILD RUSTFLAGS EGET_GITHUB_TOKEN XDG_CONFIG_HOME TERMUX_VERSION PREFIX
     stub sudo
     stub pipx
     stub_uname
+    stub_curl_scripts
+}
+
+# stub_curl_scripts: curl stub for script: rows. github.com/R/releases/latest
+# "redirects" to releases/tag/v1.0 (fails when STUB_NO_RELEASE is set), and a
+# raw.githubusercontent.com download writes a script (STUB_NOT_SCRIPT: an
+# HTML page instead). Anything else fails, as without network.
+stub_curl_scripts() {
+    cat >"$STUBS/curl" <<'EOF'
+#!/usr/bin/env bash
+echo "curl $*" >>"$STUB_LOG"
+out="" url=""
+while (( $# )); do
+    case $1 in
+        -o) out=$2; shift ;;
+        -w) shift ;;
+        https://*) url=$1 ;;
+    esac
+    shift
+done
+case $url in
+    https://github.com/*/releases/latest)
+        [[ -n ${STUB_NO_RELEASE:-} ]] && exit 22
+        printf '%s' "${url%/latest}/tag/v1.0" ;;
+    https://raw.githubusercontent.com/*)
+        if [[ -n ${STUB_NOT_SCRIPT:-} ]]; then
+            echo "<html>" >"$out"
+        else
+            printf '#!/bin/sh\necho %s\n' "$url" >"$out"
+        fi ;;
+    *) exit 22 ;;
+esac
+EOF
+    chmod +x "$STUBS/curl"
 }
 
 teardown() {
@@ -328,15 +362,65 @@ test_static_row_without_package_skipped() {
     assert_call_matches "^brew install .*\\blsof\\b"
 }
 
-# Package-only rows (x11docker: no pacman package; waypipe: no brew one) are
-# skipped where they aren't packaged.
+# Package-only rows (waypipe: no brew package) are skipped where they aren't
+# packaged.
 test_package_only_row_without_package_skipped() {
-    stub pacman
+    stub brew
     stub eget
     run_apps --machine desktop
     assert_status 0
-    assert_output_matches "^x11docker: no pacman package; skipping\.$"
-    assert_call_matches "^pacman -S .*\\bxpra\\b"
+    assert_output_matches "^waypipe: no brew package; skipping\.$"
+    assert_call_matches "^brew install .*\\bsshuttle\\b"
+}
+
+# script: rows (x11docker) download the script at the latest release tag.
+test_script_row_downloads_latest_release() {
+    stub apt-get
+    stub eget
+    run_apps --machine desktop --no-nala
+    assert_status 0
+    assert_call_matches "^curl .* https://github.com/mviereck/x11docker/releases/latest$"
+    assert_call_matches "^curl .* https://raw.githubusercontent.com/mviereck/x11docker/v1.0/x11docker$"
+    [[ -x $HOME/.local/bin/x11docker ]] || fail "x11docker not installed"
+    grep -q "^#!" "$HOME/.local/bin/x11docker" || fail "not the script"
+    assert_output_matches "^x11docker v1.0 installed to $HOME/.local/bin/x11docker\.$"
+}
+
+test_script_row_skipped_when_installed() {
+    stub apt-get
+    stub eget
+    stub x11docker
+    run_apps --machine desktop --no-nala
+    assert_status 0
+    refute_call_matches "mviereck/x11docker"
+}
+
+test_script_row_only_on_desktops() {
+    stub apt-get
+    stub eget
+    run_apps --machine server --no-nala
+    assert_status 0
+    refute_call_matches "mviereck/x11docker"
+}
+
+test_script_row_without_release_fails() {
+    stub apt-get
+    stub eget
+    export STUB_NO_RELEASE=1
+    run_apps --machine desktop --no-nala
+    assert_status 1
+    assert_output_matches "no latest release for mviereck/x11docker"
+    assert_output_matches "Failed to install: .*\bx11docker\b"
+}
+
+test_script_row_rejects_non_script() {
+    stub apt-get
+    stub eget
+    export STUB_NOT_SCRIPT=1
+    run_apps --machine desktop --no-nala
+    assert_status 1
+    [[ ! -e $HOME/.local/bin/x11docker ]] || fail "installed a non-script"
+    assert_output_matches "Failed to install: .*\bx11docker\b"
 }
 
 test_stow_is_not_installed() {
@@ -575,7 +659,7 @@ EOF
     chmod +x "$STUBS/curl"
     local tool
     for tool in mktemp chmod mv rm cat cp; do
-        ln -s "$(command -v "$tool")" "$STUBS/$tool"
+        ln -sf "$(command -v "$tool")" "$STUBS/$tool"
     done
 }
 

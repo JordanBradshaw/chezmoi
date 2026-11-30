@@ -146,7 +146,7 @@ test_dev_rows_have_source() {
 
 test_known_build_sources() {
     real 'for n in "${APPS_NAMES[@]}"; do
-        [[ $(app "$n" build) =~ ^(crate:[a-z0-9_-]+(:[A-Za-z0-9_-]+)?(:.*)?|go:[^[:space:]]+|cross:[a-z0-9-]+|static:[a-z0-9-]+|pipx:[^[:space:]]+|-)$ ]] ||
+        [[ $(app "$n" build) =~ ^(crate:[a-z0-9_-]+(:[A-Za-z0-9_-]+)?(:.*)?|go:[^[:space:]]+|cross:[a-z0-9-]+|static:[a-z0-9-]+|pipx:[^[:space:]]+|script:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:[^[:space:]]+|-)$ ]] ||
             echo "$n: bad build $(app "$n" build)"
     done'
     assert_eq "$OUTPUT" ""
@@ -221,16 +221,16 @@ test_pipx_rows_not_portable() {
 }
 
 # install-apps can install every row it selects: a package for some manager,
-# a release, a crate (--build cargo) or a pipx spec. x11docker has no distro
-# package and is installed by hand; install-apps only reports it skipped.
+# a release, a crate (--build cargo), a pipx spec or a script download.
 test_tiered_rows_installable() {
     real 'for n in "${APPS_NAMES[@]}"; do
         [[ $(app "$n" tier) == - ]] && continue
         [[ $(app "$n" apt)$(app "$n" pacman)$(app "$n" dnf)$(app "$n" brew) != ---- ]] && continue
-        [[ $(app "$n" release) != - || $(app "$n" build) == crate:* || $(app "$n" build) == pipx:* ]] ||
+        b=$(app "$n" build)
+        [[ $(app "$n" release) != - || $b == crate:* || $b == pipx:* || $b == script:* ]] ||
             echo "$n: nothing installs it"
     done'
-    assert_eq "$OUTPUT" "x11docker: nothing installs it"
+    assert_eq "$OUTPUT" ""
 }
 
 # pipx itself is a row, installed by the package batch before the pipx rows.
@@ -265,6 +265,13 @@ test_remote_gui_rows() {
             printf "%s %s %s %s %s %s|" "$n" "$(app "$n" tier)" "$(app "$n" apt)" "$(app "$n" pacman)" "$(app "$n" dnf)" "$(app "$n" release)"
         done'
     assert_eq "$OUTPUT" "waypipe extra waypipe waypipe waypipe -|xpra desktop xpra xpra xpra -|x11docker desktop - - - -|Xwayland desktop xwayland xorg-xwayland xorg-x11-server-Xwayland -|xauth extra xauth xorg-xauth xorg-x11-xauth -|sshuttle desktop sshuttle sshuttle sshuttle -|"
+}
+
+# yuppssh-gui --docker IMAGE: x11docker has no distro package; its script
+# comes from the repo at the latest release.
+test_x11docker_row() {
+    real 'printf "%s|" "$(app x11docker tier)" "$(app x11docker portable)" "$(app x11docker build)"'
+    assert_eq "$OUTPUT" "desktop|-|script:mviereck/x11docker:x11docker|"
 }
 
 # yupps-zsh yuppssh-share: gost from its release; the amd64v3 build would
