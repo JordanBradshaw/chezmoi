@@ -328,6 +328,17 @@ test_static_row_without_package_skipped() {
     assert_call_matches "^brew install .*\\blsof\\b"
 }
 
+# Package-only rows (x11docker: no pacman package; waypipe: no brew one) are
+# skipped where they aren't packaged.
+test_package_only_row_without_package_skipped() {
+    stub pacman
+    stub eget
+    run_apps --machine desktop
+    assert_status 0
+    assert_output_matches "^x11docker: no pacman package; skipping\.$"
+    assert_call_matches "^pacman -S .*\\bxpra\\b"
+}
+
 test_stow_is_not_installed() {
     stub apt-get
     run_apps --machine desktop --no-nala

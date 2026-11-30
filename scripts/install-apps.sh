@@ -26,7 +26,8 @@
 #   package, or whose package fails, is downloaded from its GitHub release with
 #   eget (release, file and assets columns; Linux only). A pipx:SPEC build with
 #   no package or release is installed with `pipx install SPEC`. A static:
-#   build is for the portable bundles only: with no package it is skipped.
+#   build is for the portable bundles only: with no package it is skipped, as
+#   is a row with no package, release or build (x11docker on pacman).
 #
 #   eget authenticates with EGET_GITHUB_TOKEN from the environment, then
 #   ~/.config/secrets/env, then `gh auth token`.
@@ -394,8 +395,9 @@ main() {
             if [[ $build == prebuilt ]] && ! command -v "$name" >/dev/null 2>&1; then
                 echo "$name: built only with --build cargo (no package or release); skipping."
             fi
-        elif [[ $spec == static:* ]]; then
-            # The static build is for portable bundles only.
+        elif [[ $spec == static:* || $spec == - ]]; then
+            # Static builds are for portable bundles only; "-" rows are
+            # packaged elsewhere only (x11docker isn't on pacman).
             command -v "$name" >/dev/null 2>&1 || echo "$name: no $pm package; skipping."
         else
             failed+=("$name")

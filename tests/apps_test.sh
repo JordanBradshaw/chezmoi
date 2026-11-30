@@ -257,6 +257,15 @@ test_desktop_rows_not_on_servers() {
     [[ " $OUTPUT " != *" lazygit "* && " $OUTPUT " != *" lsoff "* ]] || fail "desktop tools in extra: $OUTPUT"
 }
 
+# yupps-zsh ssh-gui and ssh-vpn: waypipe and xauth on both ends (servers
+# too), the rest on desktops; all from packages.
+test_remote_gui_rows() {
+    real 'for n in waypipe xpra x11docker Xwayland xauth sshuttle; do
+            printf "%s %s %s %s %s %s|" "$n" "$(app "$n" tier)" "$(app "$n" apt)" "$(app "$n" pacman)" "$(app "$n" dnf)" "$(app "$n" release)"
+        done'
+    assert_eq "$OUTPUT" "waypipe extra waypipe waypipe waypipe -|xpra desktop xpra xpra xpra -|x11docker desktop x11docker - - -|Xwayland desktop xwayland xorg-xwayland xorg-x11-server-Xwayland -|xauth extra xauth xorg-xauth xorg-x11-xauth -|sshuttle desktop sshuttle sshuttle sshuttle -|"
+}
+
 test_apps_names_filters() {
     real 'apps_names --tier core | tr "\n" " "; echo; apps_names --portable dev | tr "\n" " "; echo; apps_names --portable zssh | tr "\n" " "'
     local core=" ${OUTPUT%%$'\n'*}" rest=${OUTPUT#*$'\n'}

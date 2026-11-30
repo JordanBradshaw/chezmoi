@@ -88,9 +88,15 @@
   snitch         extra    zssh,dev  -               -              -                -               karol-broda/snitch              snitch         tar.gz                                go:github.com/karol-broda/snitch  -
   usbtree        extra    zssh,dev  -               -              -                -               gnomeria/usbtree                usbtree        tar.gz                                -  -
   rustscan       extra    -         -               rustscan       -                rustscan        bee-san/RustScan                rustscan       x86-linux                             crate:rustscan  rustscan
+  waypipe        extra    -         waypipe         waypipe        waypipe          -               -                               -              -                                     -  -
+  xauth          extra    -         xauth           xorg-xauth     xorg-x11-xauth   xauth           -                               -              -                                     -  -
   firacode       desktop  -         fonts-firacode  ttf-fira-code  fira-code-fonts  font-fira-code  -                               -              -                                     -  -
   pipx           desktop  -         pipx            python-pipx    pipx             pipx            -                               -              -                                     -  -
   prettyping     desktop  -         prettyping      prettyping     -                prettyping      -                               -              -                                     -  -
+  xpra           desktop  -         xpra            xpra           xpra             -               -                               -              -                                     -  -
+  x11docker      desktop  -         x11docker       -              -                -               -                               -              -                                     -  -
+  Xwayland       desktop  -         xwayland        xorg-xwayland  xorg-x11-server-Xwayland  -               -                               -              -                                     -  -
+  sshuttle       desktop  -         sshuttle        sshuttle       sshuttle         sshuttle        -                               -              -                                     -  -
   systemd-manager-tui  desktop  -   -               -              -                -               matheus-git/systemd-manager-tui systemd-manager-tui*  -                              -  -
   tori           desktop  -         -               -              -                -               thobiasn/tori-cli               tori*          -                                     -  -
   lazygit        desktop  -         -               -              -                -               jesseduffield/lazygit           lazygit        tar.gz                                -  lazygit
