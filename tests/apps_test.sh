@@ -267,6 +267,12 @@ test_remote_gui_rows() {
     assert_eq "$OUTPUT" "waypipe extra waypipe waypipe waypipe -|xpra desktop xpra xpra xpra -|x11docker desktop - - - -|Xwayland desktop xwayland xorg-xwayland xorg-x11-server-Xwayland -|xauth extra xauth xorg-xauth xorg-x11-xauth -|sshuttle desktop sshuttle sshuttle sshuttle -|"
 }
 
+# yupps-zsh yuppssh-mount: sshfs from packages (Homebrew has none: macFUSE).
+test_sshfs_row() {
+    real 'printf "%s|" "$(app sshfs tier)" "$(app sshfs apt)" "$(app sshfs pacman)" "$(app sshfs dnf)" "$(app sshfs brew)"'
+    assert_eq "$OUTPUT" "desktop|sshfs|sshfs|fuse-sshfs|-|"
+}
+
 # yuppssh-gui --docker IMAGE: x11docker has no distro package; its script
 # comes from the repo at the latest release.
 test_x11docker_row() {

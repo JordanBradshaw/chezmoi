@@ -100,6 +100,7 @@
   x11docker      desktop  -         -               -              -                -               -                               -              -                                     script:mviereck/x11docker:x11docker  -
   Xwayland       desktop  -         xwayland        xorg-xwayland  xorg-x11-server-Xwayland  -               -                               -              -                                     -  -
   sshuttle       desktop  -         sshuttle        sshuttle       sshuttle         sshuttle        -                               -              -                                     -  -
+  sshfs          desktop  -         sshfs           sshfs          fuse-sshfs       -               -                               -              -                                     -  -
   systemd-manager-tui  desktop  -   -               -              -                -               matheus-git/systemd-manager-tui systemd-manager-tui*  -                              -  -
   tori           desktop  -         -               -              -                -               thobiasn/tori-cli               tori*          -                                     -  -
   lazygit        desktop  -         -               -              -                -               jesseduffield/lazygit           lazygit        tar.gz                                -  lazygit
