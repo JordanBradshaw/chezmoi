@@ -3,8 +3,10 @@
 # Add extra completion definitions to $fpath BEFORE compinit
 zsh-users/zsh-completions kind:fpath path:src
 # ─── Prompt & UI Enhancements ────────────────────────────────────────────────
-mattmc3/ez-compinit
-
+# No ez-compinit: use-omz defers compinit to the first prompt itself. With
+# both, use-omz replaced ez-compinit's run-compinit, whose precmd hook then
+# never removed itself: compinit ran again before every prompt and wiped the
+# compdefs made after the first one (yupps-zsh's printenv_pid, zhelp, ...).
 getantidote/use-omz
 # Only the omz libs that set options/bindings at startup. use-omz lazy-loads
 # the function-only libs (clipboard, functions, etc.) on first use. git.zsh is

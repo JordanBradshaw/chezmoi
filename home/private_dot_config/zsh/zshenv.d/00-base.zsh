@@ -51,8 +51,8 @@ typeset -g ZC_HISTFILE="${HISTFILE:-$XDG_STATE_HOME/zsh/history}"
 HISTFILE=$ZC_HISTFILE
 [[ -d ${HISTFILE:h} ]] || mkdir -p -- "${HISTFILE:h}"
 
-# Completion dump: a fixed name, so use-omz and ez-compinit agree and a
-# hostname change doesn't leave a new dump behind.
+# Completion dump for use-omz's compinit: a fixed name, so a hostname change
+# doesn't leave a new dump behind.
 ZSH_CACHE_DIR="${ZSH_CACHE_DIR:-$XDG_CACHE_HOME/zsh}"
 ZSH_COMPDUMP="${ZSH_COMPDUMP:-$ZSH_CACHE_DIR/zcompdump-$ZSH_VERSION}"
 

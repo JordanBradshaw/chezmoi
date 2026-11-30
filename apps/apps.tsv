@@ -109,6 +109,7 @@
   act            desktop  -         -               -              -                -               nektos/act                      act            tar.gz                                -  -
   gitleaks       desktop  -         -               -              -                -               gitleaks/gitleaks               gitleaks       tar.gz                                -  -
   cloudflared    desktop  -         -               -              -                -               cloudflare/cloudflared          cloudflared*   ^fips                                 -  cloudflared
+  gost           desktop  -         -               -              -                -               go-gost/gost                    gost           tar.gz,^amd64v3                       -  -
   lsnet          desktop  -         -               -              -                -               -                               -              -                                     crate:lsnet  -
   tldr           desktop  -         -               -              -                -               -                               -              -                                     pipx:tldr  -
   xxh            desktop  -         -               -              -                -               -                               -              -                                     pipx:xxh-xxh  -

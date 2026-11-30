@@ -213,6 +213,14 @@ test_compdump_has_fixed_name_in_cache_dir() {
     assert_eq "$OUTPUT" "$HOME_DIR/.cache/zsh|$HOME_DIR/.cache/zsh/zcompdump-$(zsh -fc 'print $ZSH_VERSION')"
 }
 
+# ez-compinit and use-omz together left a run-compinit precmd hook that re-ran
+# compinit before every prompt, wiping compdefs made after the first one.
+test_only_one_compinit_plugin() {
+    local plugins="$REPO_DIR/home/private_dot_config/zsh/dot_zsh_plugins.txt"
+    grep -q '^getantidote/use-omz' "$plugins" || fail "use-omz not loaded"
+    ! grep -q '^mattmc3/ez-compinit' "$plugins" || fail "ez-compinit loaded alongside use-omz"
+}
+
 # stub_yupps_env [ROOT]: a plugin checkout under ROOT (default the sandbox
 # ZDOTDIR) with a zshenv.d; prints its path.
 stub_yupps_env() {

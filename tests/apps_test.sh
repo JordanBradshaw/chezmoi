@@ -257,13 +257,20 @@ test_desktop_rows_not_on_servers() {
     [[ " $OUTPUT " != *" lazygit "* && " $OUTPUT " != *" lsoff "* ]] || fail "desktop tools in extra: $OUTPUT"
 }
 
-# yupps-zsh ssh-gui and ssh-vpn: waypipe and xauth on both ends (servers
+# yupps-zsh yuppssh-gui and yuppssh-vpn: waypipe and xauth on both ends (servers
 # too), the rest on desktops; all from packages.
 test_remote_gui_rows() {
     real 'for n in waypipe xpra x11docker Xwayland xauth sshuttle; do
             printf "%s %s %s %s %s %s|" "$n" "$(app "$n" tier)" "$(app "$n" apt)" "$(app "$n" pacman)" "$(app "$n" dnf)" "$(app "$n" release)"
         done'
     assert_eq "$OUTPUT" "waypipe extra waypipe waypipe waypipe -|xpra desktop xpra xpra xpra -|x11docker desktop x11docker - - -|Xwayland desktop xwayland xorg-xwayland xorg-x11-server-Xwayland -|xauth extra xauth xorg-xauth xorg-x11-xauth -|sshuttle desktop sshuttle sshuttle sshuttle -|"
+}
+
+# yupps-zsh yuppssh-share: gost from its release; the amd64v3 build would
+# match amd64 hosts too.
+test_gost_row() {
+    real 'printf "%s|" "$(app gost tier)" "$(app gost portable)" "$(app gost release)" "$(app gost file)" "$(app gost assets)"'
+    assert_eq "$OUTPUT" "desktop|-|go-gost/gost|gost|tar.gz,^amd64v3|"
 }
 
 test_apps_names_filters() {
