@@ -1127,7 +1127,7 @@ EOF
     mv "$STUBS/cargo" "$STUBS/.cargo"
     local tool
     for tool in mktemp rm cat sh cp; do
-        ln -s "$(command -v "$tool")" "$STUBS/$tool"
+        ln -sf "$(command -v "$tool")" "$STUBS/$tool"
     done
 }
 
