@@ -221,7 +221,8 @@ test_pipx_rows_not_portable() {
 }
 
 # install-apps can install every row it selects: a package for some manager,
-# a release, a crate (--build cargo) or a pipx spec.
+# a release, a crate (--build cargo) or a pipx spec. x11docker has no distro
+# package and is installed by hand; install-apps only reports it skipped.
 test_tiered_rows_installable() {
     real 'for n in "${APPS_NAMES[@]}"; do
         [[ $(app "$n" tier) == - ]] && continue
@@ -229,7 +230,7 @@ test_tiered_rows_installable() {
         [[ $(app "$n" release) != - || $(app "$n" build) == crate:* || $(app "$n" build) == pipx:* ]] ||
             echo "$n: nothing installs it"
     done'
-    assert_eq "$OUTPUT" ""
+    assert_eq "$OUTPUT" "x11docker: nothing installs it"
 }
 
 # pipx itself is a row, installed by the package batch before the pipx rows.
@@ -263,7 +264,7 @@ test_remote_gui_rows() {
     real 'for n in waypipe xpra x11docker Xwayland xauth sshuttle; do
             printf "%s %s %s %s %s %s|" "$n" "$(app "$n" tier)" "$(app "$n" apt)" "$(app "$n" pacman)" "$(app "$n" dnf)" "$(app "$n" release)"
         done'
-    assert_eq "$OUTPUT" "waypipe extra waypipe waypipe waypipe -|xpra desktop xpra xpra xpra -|x11docker desktop x11docker - - -|Xwayland desktop xwayland xorg-xwayland xorg-x11-server-Xwayland -|xauth extra xauth xorg-xauth xorg-x11-xauth -|sshuttle desktop sshuttle sshuttle sshuttle -|"
+    assert_eq "$OUTPUT" "waypipe extra waypipe waypipe waypipe -|xpra desktop xpra xpra xpra -|x11docker desktop - - - -|Xwayland desktop xwayland xorg-xwayland xorg-x11-server-Xwayland -|xauth extra xauth xorg-xauth xorg-x11-xauth -|sshuttle desktop sshuttle sshuttle sshuttle -|"
 }
 
 # yupps-zsh yuppssh-share: gost from its release; the amd64v3 build would

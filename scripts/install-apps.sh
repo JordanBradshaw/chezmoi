@@ -27,7 +27,7 @@
 #   eget (release, file and assets columns; Linux only). A pipx:SPEC build with
 #   no package or release is installed with `pipx install SPEC`. A static:
 #   build is for the portable bundles only: with no package it is skipped, as
-#   is a row with no package, release or build (x11docker on pacman).
+#   is a row with no package, release or build (x11docker).
 #
 #   eget authenticates with EGET_GITHUB_TOKEN from the environment, then
 #   ~/.config/secrets/env, then `gh auth token`.
@@ -397,7 +397,7 @@ main() {
             fi
         elif [[ $spec == static:* || $spec == - ]]; then
             # Static builds are for portable bundles only; "-" rows are
-            # packaged elsewhere only (x11docker isn't on pacman).
+            # packaged elsewhere only, or nowhere (x11docker).
             command -v "$name" >/dev/null 2>&1 || echo "$name: no $pm package; skipping."
         else
             failed+=("$name")
