@@ -32,8 +32,9 @@ teardown() {
 }
 
 # make_stubs: git (clone makes DIR/.git with the origin URL), curl (copies
-# the Sweet fixture to -o), kbuildsycoca6. STUB_GIT_FAIL=clone|pull and
-# STUB_CURL_FAIL=1 make them fail.
+# the Sweet fixture to -o), kbuildsycoca6. STUB_GIT_FAIL=clone|pull|fetch and
+# STUB_CURL_FAIL=1 make them fail. A file named "untracked" in the clone makes
+# it dirty: pull fails and status lists it until reset/clean remove it.
 make_stubs() {
     cat >"$STUBS/git" <<'EOF'
 #!/usr/bin/env bash
@@ -47,7 +48,13 @@ case $1 in
         mkdir -p "$dest/.git" && echo "$url" >"$dest/.git/origin" && echo cloned >"$dest/index.theme"
         ;;
     config) [[ -f $dir/.git/origin ]] && cat "$dir/.git/origin" || exit 1 ;;
-    pull) [[ ${STUB_GIT_FAIL:-} == pull ]] && exit 1; echo pulled >"$dir/pulled" ;;
+    pull)
+        [[ ${STUB_GIT_FAIL:-} == pull || -e $dir/untracked ]] && exit 1
+        echo pulled >"$dir/pulled"
+        ;;
+    fetch) [[ ${STUB_GIT_FAIL:-} != fetch ]] || exit 1 ;;
+    status) [[ ! -e $dir/untracked ]] || echo "?? untracked" ;;
+    clean) rm -f "$dir/untracked" ;;
 esac
 EOF
     cat >"$STUBS/curl" <<'EOF'
@@ -135,6 +142,37 @@ test_failed_pull_warns() {
     run_icons
     assert_eq "$STATUS" 0
     assert_match "$OUTPUT" "warning: .*candy-icons"
+    refute_call_matches "^git .* reset"
+}
+
+# KDE's "Get New Icons" unpacked its tarball over the clone, leaving files
+# that block the pull.
+test_dirty_clone_is_backed_up_and_reset() {
+    mkdir -p "$ICONS_DIR/candy-icons/.git"
+    echo "$CANDY_URL" >"$ICONS_DIR/candy-icons/.git/origin"
+    echo kde >"$ICONS_DIR/candy-icons/untracked"
+    run_icons
+    assert_eq "$STATUS" 0
+    assert_call_matches "^git -C $ICONS_DIR/candy-icons reset --hard -q @\{u\}$"
+    assert_call_matches "^git -C $ICONS_DIR/candy-icons clean -fdq$"
+    [[ -e $ICONS_DIR/candy-icons/untracked ]] && fail "untracked file still in clone"
+    assert_eq "$(cat "$(sets)/.local/share/icons/candy-icons/untracked" 2>/dev/null)" kde
+    assert_match "$(cat "$CHEZMOI_BACKUP_DIR/backup.log" 2>/dev/null)" " folder .local/share/icons/candy-icons -> "
+    [[ $OUTPUT == *warning* ]] && fail "unexpected warning: $OUTPUT"
+    return 0
+}
+
+test_dirty_clone_left_alone_when_fetch_fails() {
+    mkdir -p "$ICONS_DIR/candy-icons/.git"
+    echo "$CANDY_URL" >"$ICONS_DIR/candy-icons/.git/origin"
+    echo kde >"$ICONS_DIR/candy-icons/untracked"
+    export STUB_GIT_FAIL=fetch
+    run_icons
+    assert_eq "$STATUS" 0
+    assert_match "$OUTPUT" "warning: .*candy-icons"
+    refute_call_matches "^git .* reset"
+    assert_eq "$(cat "$ICONS_DIR/candy-icons/untracked")" kde
+    assert_eq "$(sets | wc -l)" 0
 }
 
 # The failure that started this: candy-icons installed another way.

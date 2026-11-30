@@ -9,6 +9,8 @@
 #   - a candy-icons that isn't a clone of the upstream repo (installed by
 #     hand or through KDE's "Get New Icons") is moved into the backup set and
 #     replaced; if the clone then fails it is moved back;
+#   - a clone with local changes that block the pull (Get New Icons unpacks
+#     over it) is backed up, then reset to upstream;
 #   - a Sweet-* folder that differs from the archive is backed up, then
 #     replaced; identical ones are left alone.
 # Backups and the backup log are described in scripts/lib/backup.sh. Network
@@ -25,12 +27,25 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/backup.sh"
 
 warn() { echo "icons: warning: $*" >&2; }
 
+# update_dirty_candy DIR: the pull failed. If the fetch works and the clone
+# has local changes (KDE's "Get New Icons" unpacks over it), back the clone
+# up and reset it to upstream. Fails if there was nothing it could fix.
+update_dirty_candy() {
+    local dir=$1
+    git -C "$dir" fetch -q >/dev/null 2>&1 || return 1
+    [[ -n $(git -C "$dir" status --porcelain 2>/dev/null) ]] || return 1
+    backup_path "$dir" || return 1
+    git -C "$dir" reset --hard -q '@{u}' >/dev/null 2>&1 &&
+        git -C "$dir" clean -fdq >/dev/null 2>&1
+}
+
 install_candy() {
     local dir="$ICONS_DIR/candy-icons" origin
     if [[ -d $dir/.git ]]; then
         origin="$(git -C "$dir" config --get remote.origin.url 2>/dev/null || true)"
         if [[ $origin == "$CANDY_URL" ]]; then
-            git -C "$dir" pull --ff-only >/dev/null 2>&1 || warn "could not update candy-icons (git pull failed)"
+            git -C "$dir" pull --ff-only >/dev/null 2>&1 || update_dirty_candy "$dir" ||
+                warn "could not update candy-icons (git pull failed)"
             return 0
         fi
     fi
