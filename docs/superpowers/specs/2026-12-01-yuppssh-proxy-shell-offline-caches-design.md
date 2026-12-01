@@ -26,15 +26,31 @@ Unset (the default), nothing below runs and the shell behaves as today.
 `-p PORT` (default 3129) is the proxy. HOST loopback ports, each forwarded
 with `-R` to a laptop loopback service:
 
-| HOST port | laptop service | exists |
-|---|---|---|
-| PORT | gost | yes |
-| PORT+1 | zot, Docker Hub pull-through (`YUPPSSH_ZOT_PORT`, 5050) | yes |
-| PORT+2 | git cache (`YUPPSSH_GIT_PORT`, 5052) | new |
-| PORT+3 | zot, private registries over TLS (`YUPPSSH_REGISTRY_PORT`, 5443) | new |
+| HOST port | laptop service |
+|---|---|
+| PORT | gost |
+| PORT+1 | zot, private registries over TLS (`YUPPSSH_REGISTRY_PORT`, 5443) |
+| PORT+2 | git cache (`YUPPSSH_GIT_PORT`, 5052) |
 
 A service that fails to start (or a PORT too high for its offset) is skipped
 with one warning; the shell still opens.
+
+## 0. The Docker Hub cache goes
+
+The user added the Docker Hub zot (`_zc_yuppssh_zot`, `registry-mirrors` in
+HOST's daemon.json) for this use case; the images it needs all come from a
+private registry, which `registry-mirrors` cannot cover. It is removed:
+`_zc_yuppssh_zot`, `_zc_yuppssh_zot_config`, `YUPPSSH_ZOT_PORT`, the
+daemon.json merge/validate/backup in `docker-proxy-on`, its banner and
+wrapper lines, and their tests. `docker-proxy-on` no longer touches
+daemon.json and no longer needs python3/jq. Kept for one release: a
+leftover `daemon.json.yuppssh-proxy` backup from an older session is still
+restored by `docker-proxy-on`/`-off` (stale recovery), so no HOST is left
+with a mirror pointing at a dead port. Docker Hub can still be cached by
+listing `registry-1.docker.io` in `YUPPSSH_REGISTRIES` (same remap; note
+repository names share one namespace in that zot, first registry in the
+list that has a name wins). The laptop's old zot data
+(`~/.local/share/yuppssh/zot*`) and a running old zot are left alone.
 
 ## 1. Private registry cache (approach A: hostname remap)
 
@@ -43,14 +59,13 @@ pointed at the cache by name.
 
 ### Laptop
 
-- A second zot instance (`_zc_yuppssh_registry`), separate from the Docker Hub
-  one so repository names never mix with Docker Hub's: TLS on
+- A zot instance (`_zc_yuppssh_registry`): TLS on
   `127.0.0.1:${YUPPSSH_REGISTRY_PORT:-5443}`, storage
   `${XDG_DATA_HOME:-~/.local/share}/yuppssh/registry/zot`, `compat:
   ["docker2s2"]`, sync extension with one `onDemand` registry entry per
   hostname in `YUPPSSH_REGISTRIES` (`https://HOST`, `tlsVerify: true`), in
   list order. Pid/port files `${XDG_RUNTIME_DIR:-/tmp}/yuppssh-registry.{pid,port}`.
-  It stays up for later shells, like the Docker Hub zot.
+  It stays up for later shells.
 - A local CA, made once with `openssl`: `.../yuppssh/ca/ca.{key,crt}` (key
   mode 600, 10 years). A server cert signed by it with SANs = the registry
   hostnames, regenerated when the hostname list changes (the list is kept

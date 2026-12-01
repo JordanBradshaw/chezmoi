@@ -22,12 +22,15 @@ Global constraints:
 - Tests: `zsh tests/remote_test.zsh`, `zsh tests/completion_test.zsh`,
   `zsh tests/help_test.zsh` all pass.
 
-## Task 6: private registry cache (spec §1)
+## Task 6: private registry cache (spec §0, §1)
+
+Also remove the Docker Hub zot per spec §0 (keep stale daemon.json-backup
+restore).
 
 Files: `functions.d/26-functions-remote.zsh` (`_zc_yuppssh_registry_config`,
 `_zc_yuppssh_registry_ca`, `_zc_yuppssh_registry_creds`,
 `_zc_yuppssh_registry`, wiring in `yuppssh-proxy-shell`: `-R
-127.0.0.1:PORT+3:127.0.0.1:REGPORT`, `@REGISTRIES@`, `@REGPORT@`, CA PEM
+127.0.0.1:PORT+1:127.0.0.1:REGPORT`, `@REGISTRIES@`, `@REGPORT@`, CA PEM
 into the session dir as `registry-ca.crt`), `share/yuppssh-proxy/rc.bash`
 (docker-proxy-on/off steps 1–4 + stale recovery + banner),
 `share/yuppssh-proxy/wrap.sh` (docker note), help notes, tests.
