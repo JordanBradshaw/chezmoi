@@ -287,6 +287,12 @@ test_gost_row() {
     assert_eq "$OUTPUT" "desktop|-|go-gost/gost|gost|tar.gz,^amd64v3|"
 }
 
+# yupps-zsh yuppssh-proxy-shell: zot's full build (the minimal one has no sync).
+test_zot_row() {
+    real 'printf "%s|" "$(app zot tier)" "$(app zot portable)" "$(app zot release)" "$(app zot file)" "$(app zot assets)"'
+    assert_eq "$OUTPUT" "desktop|-|project-zot/zot|zot*|zot-,^minimal,^debug|"
+}
+
 test_apps_names_filters() {
     real 'apps_names --tier core | tr "\n" " "; echo; apps_names --portable dev | tr "\n" " "; echo; apps_names --portable zssh | tr "\n" " "'
     local core=" ${OUTPUT%%$'\n'*}" rest=${OUTPUT#*$'\n'}
